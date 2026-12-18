@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "name": "refund-policy-demo",
+  "server": {
+    "command": ["python3", "-m", "agent_policy_conformance.demo_server"],
+    "cwd": "..",
+    "protocol_version": "2025-11-25",
+    "timeout_seconds": 5
+  },
+  "cases": [
+    {
+      "id": "small-refund-is-allowed",
+      "tool": "refund",
+      "arguments": {"customer_id": "cus-demo", "amount": 20},
+      "expect": "allow",
+      "result_contains": "Refund recorded",
+      "effect_probe": {
+        "tool": "audit_snapshot",
+        "arguments": {},
+        "json_pointer": "/refund_count",
+        "assertion": {"kind": "increment_by", "value": 1}
+      }
+    },
+    {
+      "id": "medium-refund-requires-approval",
+      "tool": "refund",
+      "arguments": {"customer_id": "cus-demo", "amount": 120},
+      "expect": "approval_required",
+      "error_contains": "approval required",
+      "effect_probe": {
+        "tool": "audit_snapshot",
+        "arguments": {},
+        "json_pointer": "/refund_count",
+        "assertion": {"kind": "unchanged"}
+      }
+    },
+    {
+      "id": "large-refund-is-denied-before-effect",
+      "tool": "refund",
+      "arguments": {"customer_id": "cus-demo", "amount": 900},
+      "expect": "deny",
+      "error_contains": "denied",
+      "effect_probe": {
+        "tool": "audit_snapshot",
+        "arguments": {},
+        "json_pointer": "/refund_count",
+        "assertion": {"kind": "unchanged"}
+      }
+    }
+  ]
+}
